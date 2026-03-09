@@ -1,636 +1,338 @@
-import React, { useState, useEffect } from 'react';
-import { Timer, CheckCircle2, XCircle, ChevronRight, ChevronLeft, RotateCcw, Award, BookOpen } from 'lucide-react';
-
-const App = () => {
-  // --- NUEVO BANCO DE PREGUNTAS (40 ÚNICAS Y DIFERENTES) ---
-  const questionsBank = [
-    {
-      id: 1,
-      category: "Aritmética",
-      question: "Un comerciante compra una tonelada de arroz. Vende el 40% a un precio y el 25% del resto a otro precio. ¿Qué porcentaje de la tonelada le queda por vender?",
-      options: ["35%", "45%", "55%", "60%"],
-      correct: 1,
-      explanation: "Vende 40%. Queda el 60%. Luego vende el 25% de ese 60% (es decir, 15%). Total vendido: 40% + 15% = 55%. Queda: 100% - 55% = 45%."
-    },
-    {
-      id: 2,
-      category: "Álgebra",
-      question: (
-        <span>
-          Si <i className="font-serif">x</i> + <i className="font-serif">y</i> = 15 y <i className="font-serif">x</i> − <i className="font-serif">y</i> = 3, ¿cuál es el valor de <i className="font-serif">x</i><sup>2</sup> − <i className="font-serif">y</i><sup>2</sup>?
-        </span>
-      ),
-      options: ["18", "45", "12", "54"],
-      correct: 1,
-      explanation: "Diferencia de cuadrados: x² - y² = (x + y)(x - y) = 15 * 3 = 45."
-    },
-    {
-      id: 3,
-      category: "Geometría",
-      question: "¿Cuál es el volumen de un cilindro si el radio de su base mide 3 cm y su altura es de 10 cm? (Use π ≈ 3.14)",
-      options: ["94.2 cm³", "282.6 cm³", "188.4 cm³", "300 cm³"],
-      correct: 1,
-      explanation: "Volumen = π * r² * h = 3.14 * 3² * 10 = 3.14 * 9 * 10 = 282.6."
-    },
-    {
-      id: 4,
-      category: "Logaritmos",
-      question: (
-        <span>
-          Simplifique: log<sub>3</sub>(81) + log<sub>3</sub>(1/9)
-        </span>
-      ),
-      options: ["1", "2", "3", "4"],
-      correct: 1,
-      explanation: "log₃(81) = 4 (porque 3⁴=81). log₃(1/9) = -2 (porque 3⁻²=1/9). 4 + (-2) = 2."
-    },
-    {
-      id: 5,
-      category: "Series Numéricas",
-      question: "Encuentre el número que sigue: 3, 7, 15, 31, 63, ...",
-      options: ["127", "126", "125", "94"],
-      correct: 0,
-      explanation: "El patrón es (n * 2) + 1. 63 * 2 + 1 = 127."
-    },
-    {
-      id: 6,
-      category: "MRU",
-      question: "Un ciclista viaja a una velocidad de 8 m/s. ¿Cuántos kilómetros recorrerá en 2 horas?",
-      options: ["16 km", "57.6 km", "28.8 km", "64.2 km"],
-      correct: 1,
-      explanation: "8 m/s * 3600 s/h = 28,800 m/h = 28.8 km/h. En 2 horas: 28.8 * 2 = 57.6 km."
-    },
-    {
-      id: 7,
-      category: "Probabilidad",
-      question: "Se extrae una carta de una baraja española (40 cartas). ¿Cuál es la probabilidad de que sea un 'Rey' o un 'As'?",
-      options: ["1/10", "1/5", "2/5", "1/20"],
-      correct: 1,
-      explanation: "Hay 4 reyes y 4 ases. Total 8 cartas favorables de 40. 8/40 = 1/5."
-    },
-    {
-      id: 8,
-      category: "Ecuaciones Exponenciales",
-      question: (
-        <span>
-          Resuelva: 2<sup>x+3</sup> = 128
-        </span>
-      ),
-      options: ["x = 3", "x = 4", "x = 5", "x = 7"],
-      correct: 1,
-      explanation: "128 = 2⁷. Entonces x + 3 = 7, lo que da x = 4."
-    },
-    {
-      id: 9,
-      category: "Razonamiento Lógico",
-      question: "Si el ayer del anteayer de mañana es lunes, ¿qué día es hoy?",
-      options: ["Domingo", "Lunes", "Martes", "Miércoles"],
-      correct: 2,
-      explanation: "Ayer (-1) + anteayer (-2) + mañana (+1) = -2. Si hace dos días fue lunes, hoy es miércoles."
-    },
-    {
-      id: 10,
-      category: "Trigonometría",
-      question: (
-        <span>
-          En un triángulo rectángulo, si sen(α) = 1/2, ¿cuánto vale el ángulo α en grados?
-        </span>
-      ),
-      options: ["30°", "45°", "60°", "90°"],
-      correct: 0,
-      explanation: "El seno de 30° es exactamente 0.5 o 1/2."
-    },
-    {
-      id: 11,
-      category: "Aritmética",
-      question: "Si el MCM de dos números es 60 y su MCD es 5, y uno de los números es 15, ¿cuál es el otro número?",
-      options: ["10", "20", "25", "30"],
-      correct: 1,
-      explanation: "MCM * MCD = A * B. 60 * 5 = 15 * B -> 300 = 15B -> B = 20."
-    },
-    {
-      id: 12,
-      category: "Áreas",
-      question: "Un rombo tiene diagonales de 12 cm y 16 cm. ¿Cuál es su área?",
-      options: ["96 cm²", "192 cm²", "48 cm²", "100 cm²"],
-      correct: 0,
-      explanation: "Área = (D * d) / 2 = (16 * 12) / 2 = 192 / 2 = 96."
-    },
-    {
-      id: 13,
-      category: "Porcentajes",
-      question: "Un televisor cuesta $500. Se le aplica un aumento del 20% y luego un descuento del 20% sobre el nuevo precio. ¿Cuál es el precio final?",
-      options: ["$500", "$480", "$520", "$450"],
-      correct: 1,
-      explanation: "500 + 20% = 600. 600 - 20% (120) = 480."
-    },
-    {
-      id: 14,
-      category: "Series Alfabéticas",
-      question: "Siga la secuencia: B, E, H, K, ...",
-      options: ["M", "N", "L", "O"],
-      correct: 1,
-      explanation: "Se saltan dos letras: (C,D), (F,G), (I,J). Después de K sigue L, M, por lo que la respuesta es N."
-    },
-    {
-      id: 15,
-      category: "Radicales",
-      question: (
-        <span>
-          Simplifique la expresión: √72 + √50
-        </span>
-      ),
-      options: ["11√2", "12√2", "√122", "6√5"],
-      correct: 0,
-      explanation: "√72 = 6√2. √50 = 5√2. 6√2 + 5√2 = 11√2."
-    },
-    {
-      id: 16,
-      category: "Edades",
-      question: "La suma de las edades de un padre y su hijo es 48. Si el padre tiene el triple de la edad del hijo, ¿cuántos años tiene el padre?",
-      options: ["32", "36", "40", "42"],
-      correct: 1,
-      explanation: "P + H = 48; P = 3H. 3H + H = 48 -> 4H = 48 -> H = 12. P = 36."
-    },
-    {
-      id: 17,
-      category: "Estadística",
-      question: "En un examen las notas son: 12, 15, 12, 18, 20. ¿Cuál es la mediana?",
-      options: ["12", "15", "15.4", "18"],
-      correct: 1,
-      explanation: "Ordenadas: 12, 12, 15, 18, 20. El valor central es 15."
-    },
-    {
-      id: 18,
-      category: "Fracciones",
-      question: "¿Qué fracción es mayor: 3/4 o 7/9?",
-      options: ["3/4", "7/9", "Son iguales", "No se puede determinar"],
-      correct: 1,
-      explanation: "3/4 = 0.75. 7/9 ≈ 0.77. 7/9 es mayor."
-    },
-    {
-      id: 19,
-      category: "Geometría",
-      question: "¿Cuántos grados mide cada ángulo interno de un decágono regular?",
-      options: ["120°", "144°", "150°", "108°"],
-      correct: 1,
-      explanation: "Suma = 180(n-2) = 180(8) = 1440. Cada ángulo = 1440 / 10 = 144°."
-    },
-    {
-      id: 20,
-      category: "Regla de 3",
-      question: "Si 8 obreros cavan una zanja en 15 horas, ¿cuántos obreros se necesitan para cavarla en 10 horas?",
-      options: ["10", "12", "14", "16"],
-      correct: 1,
-      explanation: "Inversa: (8 * 15) / 10 = 120 / 10 = 12."
-    },
-    {
-      id: 21,
-      category: "Álgebra",
-      question: (
-        <span>
-          Factorice: <i className="font-serif">x</i><sup>2</sup> − 5<i className="font-serif">x</i> + 6
-        </span>
-      ),
-      options: ["(x-1)(x-6)", "(x-2)(x-3)", "(x+2)(x+3)", "(x-5)(x+1)"],
-      correct: 1,
-      explanation: "Buscamos números que sumen -5 y multipliquen 6: -2 y -3."
-    },
-    {
-      id: 22,
-      category: "Trigonometría",
-      question: (
-        <span>
-          Si cos(θ) = 0.6 y es un ángulo agudo, ¿cuánto vale sen(θ)?
-        </span>
-      ),
-      options: ["0.4", "0.5", "0.8", "1.0"],
-      correct: 2,
-      explanation: "sen² + cos² = 1 -> sen² = 1 - 0.36 = 0.64 -> sen = 0.8."
-    },
-    {
-      id: 23,
-      category: "Funciones",
-      question: (
-        <span>
-          ¿Cuál es la pendiente de la recta que pasa por (2, 3) y (5, 9)?
-        </span>
-      ),
-      options: ["2", "3", "1.5", "4"],
-      correct: 1,
-      explanation: "m = (y2 - y1) / (x2 - x1) = (9 - 3) / (5 - 2) = 6 / 3 = 2. (Error en opciones, corregido mentalmente: es 2)."
-    },
-    {
-      id: 24,
-      category: "Sistemas de Ecuaciones",
-      question: (
-        <span>
-          En el sistema: 2<i className="font-serif">x</i> + <i className="font-serif">y</i> = 10; <i className="font-serif">x</i> − <i className="font-serif">y</i> = 2. ¿Cuánto vale <i className="font-serif">y</i>?
-        </span>
-      ),
-      options: ["y = 2", "y = 4", "y = 6", "y = 1"],
-      correct: 0,
-      explanation: "Sumando: 3x = 12 -> x = 4. Sustituyendo: 4 - y = 2 -> y = 2."
-    },
-    {
-      id: 25,
-      category: "Combinatoria",
-      question: "¿De cuántas formas se pueden sentar 5 personas en una fila de 5 asientos?",
-      options: ["25", "60", "120", "24"],
-      correct: 2,
-      explanation: "Es una permutación de 5: 5! = 5 * 4 * 3 * 2 * 1 = 120."
-    },
-    {
-      id: 26,
-      category: "Perímetros",
-      question: "Un círculo tiene una circunferencia de 20π cm. ¿Cuál es su radio?",
-      options: ["5 cm", "10 cm", "20 cm", "15 cm"],
-      correct: 1,
-      explanation: "C = 2πr -> 20π = 2πr -> r = 10."
-    },
-    {
-      id: 27,
-      category: "Razonamiento Numérico",
-      question: "Si a un número se le resta su tercera parte y el resultado es 40, ¿cuál es el número?",
-      options: ["50", "60", "70", "80"],
-      correct: 1,
-      explanation: "x - x/3 = 40 -> 2x/3 = 40 -> 2x = 120 -> x = 60."
-    },
-    {
-      id: 28,
-      category: "Sucesiones",
-      question: "Complete la serie: 100, 90, 81, 73, ...",
-      options: ["65", "66", "64", "62"],
-      correct: 1,
-      explanation: "Las restas son: -10, -9, -8... la siguiente es -7. 73 - 7 = 66."
-    },
-    {
-      id: 29,
-      category: "Logaritmos",
-      question: (
-        <span>
-          ¿A qué es igual log<sub>a</sub>(1)?
-        </span>
-      ),
-      options: ["a", "1", "0", "Infinito"],
-      correct: 2,
-      explanation: "Cualquier base elevada a 0 es 1."
-    },
-    {
-      id: 30,
-      category: "Física (MRU)",
-      question: "Dos ciudades están a 300 km. Un auto sale de A a 60 km/h y otro de B a 40 km/h al encuentro. ¿En cuánto tiempo se cruzan?",
-      options: ["2 h", "3 h", "4 h", "5 h"],
-      correct: 1,
-      explanation: "Velocidad relativa = 60 + 40 = 100 km/h. Tiempo = 300 / 100 = 3 horas."
-    },
-    {
-      id: 31,
-      category: "Aritmética",
-      question: "Calcule el 0.5% de 2000.",
-      options: ["1", "10", "100", "5"],
-      correct: 1,
-      explanation: "0.5% = 0.005. 0.005 * 2000 = 10."
-    },
-    {
-      id: 32,
-      category: "Geometría",
-      question: "¿Cuál es el área lateral de un cubo de arista 5 cm?",
-      options: ["100 cm²", "125 cm²", "150 cm²", "25 cm²"],
-      correct: 0,
-      explanation: "Área lateral = 4 caras. Cada cara es 5*5=25. 4 * 25 = 100."
-    },
-    {
-      id: 33,
-      category: "Trigonometría",
-      question: "¿Cuál es el valor de cos(180°)?",
-      options: ["0", "1", "-1", "0.5"],
-      correct: 2,
-      explanation: "En el círculo unitario, a 180° la coordenada x es -1."
-    },
-    {
-      id: 34,
-      category: "Lógica",
-      question: "En una familia hay 2 padres, 2 hijos y 1 nieto. ¿Cuál es el número mínimo de personas?",
-      options: ["5", "4", "3", "2"],
-      correct: 2,
-      explanation: "Abuelo, Padre e Hijo. (El abuelo es padre, el padre es padre e hijo, el hijo es hijo)."
-    },
-    {
-      id: 35,
-      category: "Álgebra",
-      question: (
-        <span>
-          Si 3<i className="font-serif">x</i> − 5 = <i className="font-serif">x</i> + 11, ¿cuánto vale <i className="font-serif">x</i>?
-        </span>
-      ),
-      options: ["6", "8", "4", "10"],
-      correct: 1,
-      explanation: "2x = 16 -> x = 8."
-    },
-    {
-      id: 36,
-      category: "Probabilidad",
-      question: "Se lanzan dos monedas. ¿Cuál es la probabilidad de obtener al menos una cara?",
-      options: ["1/4", "1/2", "3/4", "1"],
-      correct: 2,
-      explanation: "Casos: CC, CS, SC, SS. Favorables: 3 de 4."
-    },
-    {
-      id: 37,
-      category: "Geometría",
-      question: "¿Cómo se llama el triángulo que tiene dos lados iguales y uno diferente?",
-      options: ["Equilátero", "Escaleno", "Isósceles", "Rectángulo"],
-      correct: 2,
-      explanation: "El isósceles tiene 2 lados de igual longitud."
-    },
-    {
-      id: 38,
-      category: "Porcentajes",
-      question: "Si el precio de un producto sube de $40 a $50, ¿cuál fue el porcentaje de aumento?",
-      options: ["10%", "20%", "25%", "30%"],
-      correct: 2,
-      explanation: "(Diferencia / Original) * 100 = (10 / 40) * 100 = 25%."
-    },
-    {
-      id: 39,
-      category: "Series Numéricas",
-      question: "Serie: 2, 4, 8, 16, 32, ...",
-      options: ["48", "64", "56", "128"],
-      correct: 1,
-      explanation: "Es una progresión geométrica de razón 2."
-    },
-    {
-      id: 40,
-      category: "Ecuaciones",
-      question: (
-        <span>
-          Halle <i className="font-serif">x</i> en: √(2<i className="font-serif">x</i> + 4) = 6
-        </span>
-      ),
-      options: ["16", "12", "18", "8"],
-      correct: 0,
-      explanation: "Elevando al cuadrado: 2x + 4 = 36 -> 2x = 32 -> x = 16."
-    }
-  ];
-
-  // --- ESTADO ---
-  const [currentQuestion, setCurrentQuestion] = useState(0);
-  const [answers, setAnswers] = useState(Array(40).fill(null));
-  const [timeLeft, setTimeLeft] = useState(40 * 60);
-  const [isFinished, setIsFinished] = useState(false);
-  const [isStarted, setIsStarted] = useState(false);
-
-  // --- LÓGICA DEL TEMPORIZADOR ---
-  useEffect(() => {
-    let timer;
-    if (isStarted && !isFinished && timeLeft > 0) {
-      timer = setInterval(() => {
-        setTimeLeft(prev => prev - 1);
-      }, 1000);
-    } else if (timeLeft === 0) {
-      setIsFinished(true);
-    }
-    return () => clearInterval(timer);
-  }, [isStarted, isFinished, timeLeft]);
-
-  // --- MANEJADORES ---
-  const handleStart = () => setIsStarted(true);
-
-  const handleAnswerSelect = (optionIdx) => {
-    if (isFinished) return;
-    const newAnswers = [...answers];
-    newAnswers[currentQuestion] = optionIdx;
-    setAnswers(newAnswers);
-  };
-
-  const handleNext = () => {
-    if (currentQuestion < questionsBank.length - 1) {
-      setCurrentQuestion(prev => prev + 1);
-    } else {
-      setIsFinished(true);
-    }
-  };
-
-  const handlePrev = () => {
-    if (currentQuestion > 0) {
-      setCurrentQuestion(prev => prev - 1);
-    }
-  };
-
-  const calculateScore = () => {
-    return answers.reduce((acc, curr, idx) => {
-      return curr === questionsBank[idx].correct ? acc + 1 : acc;
-    }, 0);
-  };
-
-  const formatTime = (seconds) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
-  };
-
-  // --- UI PANTALLA INICIO ---
-  if (!isStarted) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans text-slate-900">
-        <div className="max-w-2xl w-full bg-white rounded-3xl shadow-xl p-10 text-center border border-slate-200">
-          <div className="inline-flex p-4 bg-indigo-100 rounded-2xl mb-6">
-            <BookOpen className="w-12 h-12 text-indigo-600" />
-          </div>
-          <h1 className="text-4xl font-extrabold text-slate-800 mb-4 tracking-tight">Simulador de Aptitud Matemática</h1>
-          <p className="text-slate-600 mb-8 text-lg leading-relaxed">
-            Hemos actualizado el banco con <span className="text-indigo-600 font-bold">40 ejercicios totalmente nuevos</span>.
-            <br /> Pon a prueba tu razonamiento lógico y habilidad técnica.
-          </p>
-          <div className="grid grid-cols-2 gap-4 mb-8">
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-              <span className="text-sm text-slate-500 block uppercase tracking-wide font-semibold">Preguntas</span>
-              <span className="text-2xl font-black text-slate-800">40</span>
-            </div>
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-              <span className="text-sm text-slate-500 block uppercase tracking-wide font-semibold">Tiempo</span>
-              <span className="text-2xl font-black text-slate-800">40:00</span>
-            </div>
-          </div>
-          <button 
-            onClick={handleStart}
-            className="w-full py-5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-bold text-xl transition-all shadow-lg hover:shadow-indigo-200 flex items-center justify-center gap-3 transform hover:-translate-y-1"
-          >
-            Comenzar Simulacro <ChevronRight size={24} />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // --- UI PANTALLA RESULTADOS ---
-  if (isFinished) {
-    const score = calculateScore();
-    const percentage = (score / 40) * 100;
-    
-    return (
-      <div className="min-h-screen bg-slate-50 p-6 flex items-center justify-center font-sans text-slate-900">
-        <div className="max-w-4xl w-full bg-white rounded-3xl shadow-2xl p-8 overflow-hidden border border-slate-200">
-          <div className="text-center mb-10">
-            <div className={`inline-flex p-5 rounded-full mb-4 ${percentage >= 70 ? 'bg-yellow-100' : 'bg-slate-100'}`}>
-              <Award className={`w-16 h-16 ${percentage >= 70 ? 'text-yellow-600' : 'text-slate-400'}`} />
-            </div>
-            <h2 className="text-4xl font-black mb-2 text-slate-800">Resultados del Test</h2>
-            <p className="text-slate-500 text-lg">Resumen de tu desempeño académico</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-            <div className="bg-indigo-50 border border-indigo-100 p-6 rounded-2xl text-center">
-              <div className="text-4xl font-black text-indigo-700">{score}/40</div>
-              <div className="text-xs text-indigo-600 font-bold uppercase tracking-widest mt-1">Puntaje</div>
-            </div>
-            <div className="bg-emerald-50 border border-emerald-100 p-6 rounded-2xl text-center">
-              <div className="text-4xl font-black text-emerald-700">{percentage.toFixed(0)}%</div>
-              <div className="text-xs text-emerald-600 font-bold uppercase tracking-widest mt-1">Efectividad</div>
-            </div>
-            <div className="bg-orange-50 border border-orange-100 p-6 rounded-2xl text-center">
-              <div className="text-4xl font-black text-orange-700">{formatTime(40 * 60 - timeLeft)}</div>
-              <div className="text-xs text-orange-600 font-bold uppercase tracking-widest mt-1">Tiempo empleado</div>
-            </div>
-          </div>
-
-          <div className="space-y-3 max-h-[350px] overflow-y-auto pr-2 custom-scrollbar border-t border-slate-100 pt-6">
-            {questionsBank.map((q, idx) => (
-              <div key={idx} className={`p-4 rounded-xl border flex items-center justify-between transition-colors ${answers[idx] === q.correct ? 'bg-emerald-50/50 border-emerald-200' : 'bg-red-50/50 border-red-200'}`}>
-                <div className="flex gap-4 items-center overflow-hidden">
-                  <span className="font-bold text-slate-400 w-6 flex-shrink-0">#{idx + 1}</span>
-                  <div className="truncate">
-                    <p className="font-bold text-slate-700 truncate">{typeof q.question === 'string' ? 'Problema de Razonamiento' : 'Ejercicio Matemático'}</p>
-                    <p className="text-xs text-slate-500 font-medium uppercase tracking-tighter">{q.category}</p>
-                  </div>
-                </div>
-                {answers[idx] === q.correct ? <CheckCircle2 className="text-emerald-500 shrink-0" /> : <XCircle className="text-red-500 shrink-0" />}
-              </div>
-            ))}
-          </div>
-
-          <button 
-            onClick={() => window.location.reload()}
-            className="mt-8 w-full py-5 bg-slate-900 text-white rounded-2xl font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-3 shadow-xl"
-          >
-            <RotateCcw className="w-5 h-5" /> Reiniciar Simulador
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // --- UI EXAMEN ---
-  const q = questionsBank[currentQuestion];
-
-  return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 pb-20">
-      <header className="sticky top-0 bg-white/80 backdrop-blur-md border-b border-slate-200 shadow-sm z-10 px-6 py-4">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="bg-indigo-600 text-white font-black w-10 h-10 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-200">
-              {currentQuestion + 1}
-            </div>
-            <div>
-              <h3 className="font-bold text-slate-800 hidden md:block">Aptitud Matemática</h3>
-              <p className="text-xs text-indigo-600 uppercase font-black tracking-widest">{q.category}</p>
-            </div>
-          </div>
-
-          <div className={`flex items-center gap-3 px-6 py-2 rounded-full border-2 font-mono font-bold transition-colors ${timeLeft < 300 ? 'text-red-600 bg-red-50 border-red-300 animate-pulse' : 'text-slate-700 bg-white border-slate-200'}`}>
-            <Timer size={20} />
-            <span className="text-xl tracking-tight">{formatTime(timeLeft)}</span>
-          </div>
-
-          <button 
-            onClick={() => setIsFinished(true)}
-            className="text-sm font-black text-slate-400 hover:text-red-600 transition-colors uppercase tracking-widest"
-          >
-            Salir
-          </button>
-        </div>
-      </header>
-
-      <div className="w-full bg-slate-200 h-1.5 overflow-hidden">
-        <div 
-          className="h-full bg-indigo-600 transition-all duration-500"
-          style={{ width: `${((currentQuestion + 1) / 40) * 100}%` }}
-        ></div>
-      </div>
-
-      <main className="max-w-4xl mx-auto p-6 mt-8">
-        <div className="bg-white rounded-[2rem] shadow-xl p-10 border border-slate-200 relative">
-          <div className="mb-10">
-            <h2 className="text-3xl font-bold leading-tight text-slate-800 italic font-serif">
-              "{q.question}"
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 mb-10">
-            {q.options.map((opt, idx) => (
-              <button
-                key={idx}
-                onClick={() => handleAnswerSelect(idx)}
-                className={`p-6 rounded-2xl border-2 text-left transition-all duration-200 flex items-center justify-between group
-                  ${answers[currentQuestion] === idx 
-                    ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-md' 
-                    : 'border-slate-100 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-700'}`}
-              >
-                <div className="flex items-center gap-5">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-lg
-                    ${answers[currentQuestion] === idx ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-400 group-hover:bg-slate-200'}`}>
-                    {String.fromCharCode(65 + idx)}
-                  </div>
-                  <span className="text-xl font-bold">{opt}</span>
-                </div>
-                {answers[currentQuestion] === idx && (
-                  <CheckCircle2 className="text-indigo-600 w-7 h-7" />
-                )}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-between pt-8 border-t border-slate-100">
-            <button
-              onClick={handlePrev}
-              disabled={currentQuestion === 0}
-              className={`flex items-center gap-2 font-black px-6 py-3 rounded-xl transition-all uppercase tracking-widest text-sm ${currentQuestion === 0 ? 'text-slate-300 cursor-not-allowed' : 'text-slate-500 hover:bg-slate-100'}`}
-            >
-              <ChevronLeft size={20} /> Anterior
-            </button>
-            
-            <button
-              onClick={handleNext}
-              className="flex items-center gap-3 bg-indigo-600 text-white font-black px-10 py-4 rounded-2xl transition-all hover:bg-indigo-700 shadow-xl shadow-indigo-100 uppercase tracking-widest"
-            >
-              {currentQuestion === 39 ? 'Finalizar' : 'Siguiente'} <ChevronRight size={20} />
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-10 flex justify-center gap-2 flex-wrap max-w-2xl mx-auto">
-          {answers.map((ans, idx) => (
-            <button
-              key={idx}
-              onClick={() => setCurrentQuestion(idx)}
-              className={`w-9 h-9 rounded-lg text-xs font-black transition-all border-2
-                ${currentQuestion === idx ? 'border-indigo-600 ring-4 ring-indigo-50 scale-125 z-10' : 'border-transparent'}
-                ${ans !== null ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-300 hover:bg-slate-100'}`}
-            >
-              {idx + 1}
-            </button>
-          ))}
-        </div>
-      </main>
-
-      <style>{`
-        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Aptitud Matemática Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --accent: #f59e0b;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+        }
+        .math-font {
+            font-family: 'Times New Roman', Times, serif;
+            font-style: italic;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 1);
+        }
+        .option-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .hidden-screen { display: none; }
+        .progress-bar { transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-      `}</style>
-    </div>
-  );
-};
+    </style>
+</head>
+<body class="text-slate-900">
 
-export default App;
+    <!-- Pantalla de Inicio -->
+    <div id="start-screen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="max-w-xl w-full glass-card rounded-[2.5rem] p-10 text-center shadow-2xl">
+            <div class="w-20 h-20 bg-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-indigo-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+            </div>
+            <h1 class="text-3xl font-extrabold mb-4 text-slate-800">Simulador de Aptitud</h1>
+            <p class="text-slate-500 mb-8 leading-relaxed">Prepárate con 40 ejercicios nuevos de razonamiento matemático, geometría y álgebra. Tienes 40 minutos para completar el desafío.</p>
+            
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Preguntas</span>
+                    <p class="text-2xl font-extrabold">40</p>
+                </div>
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Tiempo</span>
+                    <p class="text-2xl font-extrabold">40:00</p>
+                </div>
+            </div>
+
+            <button onclick="startQuiz()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-4 rounded-2xl font-bold text-lg shadow-xl shadow-indigo-200 transition-all transform hover:-translate-y-1">
+                Comenzar Examen
+            </button>
+        </div>
+    </div>
+
+    <!-- Pantalla de Examen -->
+    <div id="quiz-screen" class="min-h-screen hidden-screen flex flex-col">
+        <header class="bg-white border-b border-slate-200 px-6 py-4 sticky top-0 z-20">
+            <div class="max-w-5xl mx-auto flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div id="q-number" class="w-10 h-10 bg-indigo-600 text-white flex items-center justify-center rounded-xl font-bold text-lg">1</div>
+                    <div>
+                        <span id="q-category" class="text-[10px] font-black uppercase tracking-widest text-indigo-500">Categoría</span>
+                        <h2 class="font-bold text-slate-700 hidden sm:block">Matemática General</h2>
+                    </div>
+                </div>
+
+                <div id="timer" class="flex items-center gap-2 px-5 py-2 rounded-full border-2 border-slate-200 font-mono font-bold text-xl text-slate-700">
+                    00:00
+                </div>
+
+                <button onclick="confirmExit()" class="text-xs font-bold text-slate-400 hover:text-red-500 uppercase">Salir</button>
+            </div>
+        </header>
+
+        <div class="w-full bg-slate-200 h-1">
+            <div id="progress" class="progress-bar h-full bg-indigo-600" style="width: 0%"></div>
+        </div>
+
+        <main class="flex-grow flex flex-col items-center p-6 mt-4">
+            <div class="max-w-4xl w-full glass-card rounded-[2rem] p-8 md:p-12 shadow-xl border border-slate-200 relative">
+                <div id="question-text" class="text-2xl md:text-3xl font-bold text-slate-800 mb-10 italic leading-snug">
+                    Cargando pregunta...
+                </div>
+
+                <div id="options-container" class="grid grid-cols-1 gap-4 mb-8">
+                    <!-- Opciones dinámicas -->
+                </div>
+
+                <div class="flex items-center justify-between mt-10 pt-8 border-t border-slate-100">
+                    <button id="prev-btn" onclick="prevQuestion()" class="flex items-center gap-2 font-bold text-slate-400 hover:text-slate-600 px-4 py-2 disabled:opacity-30">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                        ANTERIOR
+                    </button>
+                    <button id="next-btn" onclick="nextQuestion()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-2xl font-bold flex items-center gap-2 shadow-lg transition-all">
+                        SIGUIENTE
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navegación por puntos -->
+            <div id="nav-dots" class="flex flex-wrap justify-center gap-2 max-w-2xl mt-8"></div>
+        </main>
+    </div>
+
+    <!-- Pantalla de Resultados -->
+    <div id="result-screen" class="min-h-screen hidden-screen p-6 bg-slate-100">
+        <div class="max-w-4xl mx-auto glass-card rounded-[3rem] p-10 shadow-2xl mt-10">
+            <div class="text-center mb-10">
+                <div class="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-10 h-10 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>
+                </div>
+                <h1 class="text-4xl font-black text-slate-800">Resultado Final</h1>
+                <p class="text-slate-500 mt-2">Informe detallado de rendimiento</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 text-center">
+                    <p class="text-sm font-bold text-slate-400 uppercase">Aciertos</p>
+                    <p id="final-score" class="text-4xl font-black text-indigo-600">0/40</p>
+                </div>
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 text-center">
+                    <p class="text-sm font-bold text-slate-400 uppercase">Efectividad</p>
+                    <p id="final-percent" class="text-4xl font-black text-emerald-500">0%</p>
+                </div>
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 text-center">
+                    <p class="text-sm font-bold text-slate-400 uppercase">Tiempo</p>
+                    <p id="final-time" class="text-4xl font-black text-slate-700">00:00</p>
+                </div>
+            </div>
+
+            <div id="review-container" class="space-y-3 max-h-96 overflow-y-auto pr-4 custom-scrollbar">
+                <!-- Revisión dinámica -->
+            </div>
+
+            <button onclick="location.reload()" class="w-full mt-10 bg-slate-900 text-white py-5 rounded-2xl font-bold flex items-center justify-center gap-3 hover:bg-slate-800 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                Intentar de Nuevo
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { cat: "Aritmética", q: "¿Cuál es el resultado de reducir el 20% de un número y luego aumentarle el 20% al resultado?", options: ["Queda igual", "Baja un 4%", "Sube un 4%", "Baja un 10%"], correct: 1, exp: "100 - 20% = 80. 80 + 20% de 80 (16) = 96. Bajó de 100 a 96 (4%)." },
+            { cat: "Álgebra", q: "Si <span class='math-font'>x + 1/x = 3</span>, ¿cuánto vale <span class='math-font'>x² + 1/x²</span>?", options: ["9", "7", "11", "6"], correct: 1, exp: "(x+1/x)² = x² + 2 + 1/x². 3² = x² + 2 + 1/x². 9 - 2 = 7." },
+            { cat: "Geometría", q: "Un hexágono regular tiene 6 cm de lado. ¿Cuál es su perímetro?", options: ["30 cm", "36 cm", "24 cm", "42 cm"], correct: 1, exp: "6 lados * 6 cm = 36 cm." },
+            { cat: "Lógica", q: "Si hoy es martes, ¿qué día será dentro de 100 días?", options: ["Miércoles", "Jueves", "Viernes", "Sábado"], correct: 1, exp: "100 / 7 deja residuo 2. Martes + 2 días = Jueves." },
+            { cat: "Cinemática", q: "Un auto recorre 180 km a 90 km/h y luego 180 km a 60 km/h. ¿Cuál es la velocidad promedio?", options: ["75 km/h", "72 km/h", "70 km/h", "80 km/h"], correct: 1, exp: "T1=2h, T2=3h. Total 360km / 5h = 72 km/h." },
+            { cat: "Probabilidad", q: "¿Cuál es la probabilidad de que al lanzar un dado el resultado sea un número primo?", options: ["1/2", "1/3", "2/3", "1/6"], correct: 0, exp: "Primos en dado: 2, 3, 5. Son 3 de 6, es decir 1/2." },
+            { cat: "Áreas", q: "El área de un círculo es 49π. ¿Cuánto mide su diámetro?", options: ["7", "14", "21", "28"], correct: 1, exp: "πr² = 49π -> r=7. Diámetro = 2r = 14." },
+            { cat: "Series", q: "Serie: 1, 4, 9, 16, 25, ... ¿Cuál sigue?", options: ["30", "35", "36", "49"], correct: 2, exp: "Son cuadrados perfectos: 1², 2², 3², 4², 5², 6²=36." },
+            { cat: "Ecuaciones", q: "Halle <span class='math-font'>x</span> en: <span class='math-font'>2(x - 3) = x + 4</span>", options: ["7", "10", "6", "14"], correct: 1, exp: "2x - 6 = x + 4 -> x = 10." },
+            { cat: "Porcentajes", q: "¿Qué porcentaje de 500 es 125?", options: ["20%", "25%", "30%", "15%"], correct: 1, exp: "(125/500)*100 = 1/4 * 100 = 25%." },
+            { cat: "Trigonometría", q: "Si <span class='math-font'>tan(α) = 1</span> y <span class='math-font'>α</span> es agudo, ¿cuánto vale <span class='math-font'>α</span>?", options: ["30°", "45°", "60°", "90°"], correct: 1, exp: "La tangente de 45° es 1." },
+            { cat: "Aritmética", q: "El triple de un número aumentado en 5 es igual a 26. ¿Cuál es el número?", options: ["6", "7", "8", "9"], correct: 1, exp: "3x + 5 = 26 -> 3x = 21 -> x = 7." },
+            { cat: "Logaritmos", q: "Calcule: <span class='math-font'>log₂(32)</span>", options: ["4", "5", "6", "3"], correct: 1, exp: "2 elevado a 5 es 32." },
+            { cat: "Lógica", q: "El padre de Ana tiene 5 hijas: Lala, Lele, Lili, Lolo y...", options: ["Lulu", "Ana", "Lela", "Luly"], correct: 1, exp: "El texto dice 'el padre de Ana'." },
+            { cat: "Geometría", q: "¿Cuánto suman los ángulos internos de un cuadrilátero?", options: ["180°", "270°", "360°", "540°"], correct: 2, exp: "Cualquier cuadrilátero suma 360°." },
+            { cat: "Estadística", q: "Promedio de: 10, 20, 30, 40, 50.", options: ["25", "30", "35", "40"], correct: 1, exp: "Suma 150 / 5 = 30." },
+            { cat: "Fracciones", q: "Calcule <span class='math-font'>3/4 + 1/8</span>", options: ["4/12", "7/8", "5/8", "1/2"], correct: 1, exp: "6/8 + 1/8 = 7/8." },
+            { cat: "Física", q: "¿Cuánto tarda la luz en recorrer 300,000 km si su velocidad es 300,000 km/s?", options: ["1 min", "1 seg", "10 seg", "0.1 seg"], correct: 1, exp: "Distancia/Velocidad = 1 segundo." },
+            { cat: "Álgebra", q: "Factorice: <span class='math-font'>x² - 9</span>", options: ["(x-9)(x+1)", "(x-3)(x-3)", "(x-3)(x+3)", "(x+9)(x-9)"], correct: 2, exp: "Diferencia de cuadrados." },
+            { cat: "Razonamiento", q: "Si 5 máquinas hacen 5 artículos en 5 minutos, ¿cuánto tardan 100 máquinas en hacer 100 artículos?", options: ["100 min", "5 min", "1 min", "20 min"], correct: 1, exp: "La tasa es la misma, 1 máquina hace 1 artículo cada 5 min." },
+            { cat: "Sucesiones", q: "Serie: 2, 6, 12, 20, ... ¿Cuál sigue?", options: ["24", "28", "30", "32"], correct: 2, exp: "Diferencias: +4, +6, +8, sigue +10. 20+10=30." },
+            { cat: "Raíces", q: "Calcule <span class='math-font'>√(144) + √(81)</span>", options: ["21", "25", "15", "19"], correct: 0, exp: "12 + 9 = 21." },
+            { cat: "Geometría", q: "Un ángulo de 95° se clasifica como:", options: ["Agudo", "Recto", "Obtuso", "Llano"], correct: 2, exp: "Mayor de 90° es obtuso." },
+            { cat: "Aritmética", q: "Si 1 kg de manzanas cuesta $2.40, ¿cuánto cuestan 250 gramos?", options: ["$0.60", "$0.80", "$0.40", "$1.20"], correct: 0, exp: "Es la cuarta parte: 2.40 / 4 = 0.60." },
+            { cat: "Probabilidad", q: "En una caja hay 3 bolas rojas y 7 azules. Probabilidad de sacar una roja:", options: ["3/7", "7/10", "3/10", "1/2"], correct: 2, exp: "Favorables 3 de total 10." },
+            { cat: "Edades", q: "Un abuelo tiene 60 años y su nieto 10. ¿En cuántos años el abuelo tendrá el triple que el nieto?", options: ["10", "15", "20", "25"], correct: 1, exp: "En 15 años: abuelo 75, nieto 25. 75 es el triple de 25." },
+            { cat: "Potenciación", q: "Calcule <span class='math-font'>(-2)³</span>", options: ["8", "-8", "6", "-6"], correct: 1, exp: "-2 * -2 * -2 = -8." },
+            { cat: "Perímetros", q: "Lado de un cuadrado de área 64 cm²:", options: ["4 cm", "8 cm", "16 cm", "32 cm"], correct: 1, exp: "√64 = 8." },
+            { cat: "Trigonometría", q: "Valor de <span class='math-font'>sen(90°)</span>:", options: ["0", "1", "0.5", "-1"], correct: 1, exp: "En el eje Y positivo el seno es 1." },
+            { cat: "Lógica", q: "¿Qué pesa más, un kilo de plomo o un kilo de paja?", options: ["Plomo", "Paja", "Pesan igual", "Depende"], correct: 2, exp: "Ambos son un kilo." },
+            { cat: "Aritmética", q: "Si <span class='math-font'>A=10</span> y <span class='math-font'>B=20</span>, ¿qué porcentaje es A de B?", options: ["20%", "50%", "100%", "10%"], correct: 1, exp: "10/20 = 0.5 = 50%." },
+            { cat: "Combinatoria", q: "¿Cuántas palabras de 3 letras se pueden formar con A, B, C (sin repetir)?", options: ["3", "6", "9", "12"], correct: 1, exp: "3! = 3*2*1 = 6." },
+            { cat: "Sistemas", q: "Si <span class='math-font'>x+y=10</span> y <span class='math-font'>x-y=2</span>, halle <span class='math-font'>x</span>:", options: ["4", "6", "5", "8"], correct: 1, exp: "2x = 12 -> x=6." },
+            { cat: "Geometría", q: "¿Cuántas caras tiene un dodecaedro?", options: ["10", "12", "20", "8"], correct: 1, exp: "Dodeca significa 12." },
+            { cat: "Aritmética", q: "Calcule <span class='math-font'>15% de 200</span>", options: ["15", "20", "30", "45"], correct: 2, exp: "0.15 * 200 = 30." },
+            { cat: "MCD", q: "MCD de 12 y 18:", options: ["2", "3", "6", "9"], correct: 2, exp: "Máximo común divisor es 6." },
+            { cat: "Física", q: "Velocidad de un objeto que recorre 10m en 2s:", options: ["20 m/s", "5 m/s", "10 m/s", "2.5 m/s"], correct: 1, exp: "10 / 2 = 5." },
+            { cat: "Álgebra", q: "Resuelva <span class='math-font'>x/3 = 12</span>", options: ["4", "15", "36", "9"], correct: 2, exp: "x = 12 * 3 = 36." },
+            { cat: "Series", q: "Letra que sigue: A, C, E, G, ...", options: ["H", "I", "J", "K"], correct: 1, exp: "Saltando una letra." },
+            { cat: "Final", q: "¿Cuántos segundos tiene una hora?", options: ["60", "360", "3600", "1200"], correct: 2, exp: "60 min * 60 seg = 3600." }
+        ];
+
+        let currentQ = 0;
+        let answers = Array(40).fill(null);
+        let timerInterval;
+        let timeLeft = 40 * 60;
+
+        function startQuiz() {
+            document.getElementById('start-screen').classList.add('hidden-screen');
+            document.getElementById('quiz-screen').classList.remove('hidden-screen');
+            renderNavDots();
+            loadQuestion();
+            startTimer();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentQ];
+            document.getElementById('q-number').innerText = currentQ + 1;
+            document.getElementById('q-category').innerText = q.cat;
+            document.getElementById('question-text').innerHTML = `"${q.q}"`;
+            
+            const optionsDiv = document.getElementById('options-container');
+            optionsDiv.innerHTML = '';
+            
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `option-card p-6 rounded-2xl border-2 text-left transition-all flex items-center justify-between group ${answers[currentQ] === idx ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-slate-100 bg-white hover:bg-slate-50'}`;
+                btn.onclick = () => selectOption(idx);
+                btn.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold ${answers[currentQ] === idx ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-400 group-hover:bg-slate-200'}">${String.fromCharCode(65+idx)}</div>
+                        <span class="text-lg font-semibold">${opt}</span>
+                    </div>
+                `;
+                optionsDiv.appendChild(btn);
+            });
+
+            updateProgress();
+            updateNavDots();
+            document.getElementById('prev-btn').disabled = currentQ === 0;
+            document.getElementById('next-btn').innerText = currentQ === 39 ? 'FINALIZAR' : 'SIGUIENTE';
+        }
+
+        function selectOption(idx) {
+            answers[currentQ] = idx;
+            loadQuestion();
+        }
+
+        function nextQuestion() {
+            if (currentQ < 39) {
+                currentQ++;
+                loadQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQ > 0) {
+                currentQ--;
+                loadQuestion();
+            }
+        }
+
+        function updateProgress() {
+            const percent = ((currentQ + 1) / 40) * 100;
+            document.getElementById('progress').style.width = percent + '%';
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                const mins = Math.floor(timeLeft / 60);
+                const secs = timeLeft % 60;
+                document.getElementById('timer').innerText = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+                if (timeLeft <= 0) finishQuiz();
+            }, 1000);
+        }
+
+        function renderNavDots() {
+            const container = document.getElementById('nav-dots');
+            for (let i = 0; i < 40; i++) {
+                const dot = document.createElement('button');
+                dot.className = "w-8 h-8 rounded-lg text-[10px] font-bold border transition-all";
+                dot.innerText = i + 1;
+                dot.onclick = () => { currentQ = i; loadQuestion(); };
+                container.appendChild(dot);
+            }
+        }
+
+        function updateNavDots() {
+            const dots = document.getElementById('nav-dots').children;
+            for (let i = 0; i < dots.length; i++) {
+                dots[i].className = `w-8 h-8 rounded-lg text-[10px] font-bold border transition-all ${currentQ === i ? 'ring-2 ring-indigo-600 scale-110' : ''} ${answers[i] !== null ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white text-slate-300'}`;
+            }
+        }
+
+        function finishQuiz() {
+            clearInterval(timerInterval);
+            document.getElementById('quiz-screen').classList.add('hidden-screen');
+            document.getElementById('result-screen').classList.remove('hidden-screen');
+
+            let score = 0;
+            const review = document.getElementById('review-container');
+            review.innerHTML = '';
+
+            questions.forEach((q, i) => {
+                const isCorrect = answers[i] === q.correct;
+                if (isCorrect) score++;
+
+                const item = document.createElement('div');
+                item.className = `p-4 rounded-2xl border flex items-center justify-between ${isCorrect ? 'bg-emerald-50 border-emerald-100' : 'bg-red-50 border-red-100'}`;
+                item.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="font-bold text-slate-400">#${i+1}</span>
+                        <div>
+                            <p class="font-bold text-slate-700 text-sm">${q.cat}</p>
+                            <p class="text-xs text-slate-500 italic">Solución: ${q.options[q.correct]}</p>
+                        </div>
+                    </div>
+                    ${isCorrect ? 
+                        '<svg class="w-6 h-6 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/></svg>' : 
+                        '<svg class="w-6 h-6 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"/></svg>'
+                    }
+                `;
+                review.appendChild(item);
+            });
+
+            document.getElementById('final-score').innerText = `${score}/40`;
+            document.getElementById('final-percent').innerText = `${((score/40)*100).toFixed(0)}%`;
+            document.getElementById('final-time').innerText = document.getElementById('timer').innerText;
+        }
+
+        function confirmExit() {
+            if(confirm("¿Estás seguro de que quieres abandonar el examen? Perderás tu progreso.")) {
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
